@@ -34,5 +34,8 @@ examples/sample/**/_pptx_check/
 .env.settings
 examples/yoake_*
 
+# サンプルの生成派生物（README用は docs/images/ に配置）
+examples/sample/*/contact_sheet.png
+
 # os
 .DS_Store

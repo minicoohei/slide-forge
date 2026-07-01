@@ -10,6 +10,20 @@
   LLM エージェントには渡さない（課金隔離設計）
 - 色・ロゴ・コピーライト・5問の選択肢は **`config.yaml` 一枚**で差し替え
 
+## サンプル出力
+
+同梱の `examples/sample_manifest.json` を既定（中立）config で生成した例。本文図解は
+gpt-image-2、その上の見出し・アクセントバー・フッター等は全ページ固定座標の chrome。
+
+**本文スライド**（閉じたリングの循環図＋固定 chrome）
+![content slide](docs/images/content-slide.png)
+
+**表紙**（本文図解を全面背景に、右側へタイトルを重畳）
+![cover slide](docs/images/cover-slide.png)
+
+> PPTX では見出し・リード・フッター等が**編集可能テキストボックス**、本文図解のみ画像。
+> ブランド名／色／ロゴは `config.yaml` で差し替わる（上図は既定の `YOUR BRAND` / lime）。
+
 ## 設計（役割分担）
 
 ```
