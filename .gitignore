@@ -29,5 +29,9 @@ examples/sample/navy/
 examples/sample/**/_c/
 examples/sample/**/_pptx_check/
 
+# local-only inputs / settings（顧客固有・秘密）
+.env.settings
+examples/yoake_*
+
 # os
 .DS_Store
