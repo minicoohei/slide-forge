@@ -98,10 +98,13 @@ def _accent_bar_y(np, Image, p: Path, acc_rgb=None):
     else:
         # 既定（lime 相当）の緑アクセント
         mask = (R > 160) & (R < 230) & (G > 185) & (B < 90)
+    # アクセントバーはヘッダー帯（y≈150〜235）だけに存在する。body 図解が同じ accent 色を
+    # 使う場合の誤検出を避けるため、探索を y<=245px（body 開始 248 の直上まで）に限定する。
     x0, x1 = int(70 * sf), int(165 * sf)
-    strip = mask[:, x0:x1]
+    y0, y1 = int(140 * sf), int(245 * sf)
+    strip = mask[y0:y1, x0:x1]
     rows = np.where(strip.sum(axis=1) > 40 * sf)[0]
-    return (rows.min() / sf) if len(rows) else None
+    return ((rows.min() + y0) / sf) if len(rows) else None
 
 
 def _footer_logo_present(np, Image, p: Path) -> bool:
@@ -123,6 +126,8 @@ def check_render_dir(d: Path, taste: str | None = None) -> dict:
         return {"issues": [f"{d} に p*.png が無い"], "info": {}}
     taste = taste or d.parent.name
     acc_rgb = _acc_rgb(taste)
+    # フッターロゴが config で設定されている場合のみロゴ有無を検査する（未設定=テキストのみは正常）。
+    has_logo = bool((deckconfig.THEME.get(taste, {}) or {}).get("logo")) if deckconfig else False
     dims = {Image.open(p).size for p in pngs}
     if len(dims) > 1:
         issues.append(f"uniform_dimensions: 画素寸法が不一致 {dims}")
@@ -134,7 +139,7 @@ def check_render_dir(d: Path, taste: str | None = None) -> dict:
         by = _accent_bar_y(np, Image, p, acc_rgb)
         if by is not None:
             bar_ys[p.stem] = round(by, 1)
-        if not _footer_logo_present(np, Image, p):
+        if has_logo and not _footer_logo_present(np, Image, p):
             no_logo.append(p.stem)
     info["accent_bar_y"] = bar_ys
     # 1行見出しは bar≈187、2行見出し（リード追従）は下方にずれる。多数派から大きく外れた値のみ要修正。
