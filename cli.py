@@ -348,8 +348,17 @@ def build_only(manifest_path, out=None, tastes=None, formats=None, no_regen=Fals
     out_dir = Path(out).resolve() if out else mf.parent / "deck"
     build = run_pipeline(mf, out_dir, sel, formats, assets=assets, no_regen=no_regen, regen_all=regen_all)
     q = qa(out_dir, sel, expect) if ("pdf" in formats or "png" in formats) else {"ok": build["ok"], "issues": {}}
-    return {"ok": build["ok"] and q["ok"], "build": build, "qa": q,
-            "artifacts": _collect_artifacts(out_dir, sel), "build_dir": str(out_dir)}
+    # --no-regen で本文画像が無いと「無言で空デッキ」になるため、欠落を検出して ok=false + 誘導。
+    missing = [f"{t}/p{n:02d}" for t in sel for n in range(1, expect + 1)
+               if not (out_dir / t / "images" / f"p{n:02d}.png").exists()]
+    res = {"ok": build["ok"] and q["ok"] and not missing, "build": build, "qa": q,
+           "artifacts": _collect_artifacts(out_dir, sel), "build_dir": str(out_dir)}
+    if missing:
+        res["missing_bodies"] = missing
+        res["hint"] = ("本文画像が見つかりません。--no-regen は既存 body 必須です。"
+                       "API 無しのオフラインデモは `--out examples/sample --tastes lime` を使うか、"
+                       "`generate`（OpenAI キーで実生成）を使ってください。")
+    return res
 
 
 def manifest_only(inputs=None, input_texts=None, outlines=None, outline_texts=None,

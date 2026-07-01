@@ -28,8 +28,13 @@ roles:          # 入力素材の役割ラベル
   meeting: "議事録・事実ソース"
 ```
 
+## カラープリセット
+同梱の8プリセット（`--tastes <key>`）: `lime` `navy` `dark` `emerald` `royal` `sunset` `crimson` `slate`。
+一覧プレビューは README の「カラーパターン」節（`docs/images/palettes.png`）。新規追加は `palette.<key>`
+（chrome色）と `image_palette.<key>`（gpt-image トークン）に同名キーで1つずつ足すだけ。
+
 ## ポイント
-- **taste キー**（palette / image_palette のキー）が `--tastes` で使える値。lime/navy/dark 以外も追加可。
+- **taste キー**（palette / image_palette のキー）が `--tastes` で使える値。上記8種以外も追加可。
 - **ロゴは同梱しない**。利用者が `assets_web/` に置き、`brand.logos` にファイル名を書く。空なら
   フッターはテキストのみになる。
 - `slide.aspect: 16x9` にすると 13.333×7.5in スライドに縦横比維持でレターボックス配置する。

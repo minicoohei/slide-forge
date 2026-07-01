@@ -8,12 +8,16 @@ cd pipeline/lib && npm install && npx playwright install chromium && cd ../..
 外部 CLI（`magick` / `pdfinfo` / `pdftoppm`）も入れる（macOS: `brew install imagemagick poppler`）。
 
 ## 1. API 無しで動作確認（同梱サンプル）
-プレースホルダ body 画像が同梱されているので、OpenAI キー無しで HTML/PPTX が出る:
+同梱の本文画像（`examples/sample/lime/images/`）を使うので OpenAI キー無しで HTML/PPTX が出る:
 ```bash
 python cli.py build-only --manifest examples/sample_manifest.json \
   --tastes lime --formats pptx html --no-regen --out examples/sample
 open examples/sample/lime/deck.pptx
 ```
+
+> ⚠️ このデモは **`--out examples/sample --tastes lime` 固定**。`--out`/`--tastes` を変えると本文画像が
+> 無い空デッキになり、`build-only` は `ok:false` + `missing_bodies` を返す。他の配色や自前素材は
+> `generate`（下記）で本文画像を実生成する。
 
 PDF/PNG も確認するなら（Playwright 必要）:
 ```bash

@@ -26,6 +26,7 @@ examples/sample/*/_pptx_check/
 examples/sample/assets_web/
 
 # throwaway verification dirs
+examples/_*/
 examples/sample/navy/
 examples/sample/**/_c/
 examples/sample/**/_pptx_check/

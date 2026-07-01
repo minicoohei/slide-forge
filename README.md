@@ -62,6 +62,11 @@ python cli.py build-only \
 # → examples/sample/lime/deck.pptx / deck.html
 ```
 
+> ⚠️ **オフラインデモは `--out examples/sample --tastes lime` 固定**。同梱の本文画像が
+> `examples/sample/lime/images/` にあるためで、`--out` や `--tastes` を変えると本文画像が無い
+> **空デッキ**になります（その場合 `build-only` は `ok:false` と `missing_bodies` を返します）。
+> 他の配色・自前の素材で作るには、次の `generate`（OpenAI キーで本文画像を実生成）を使ってください。
+
 ### 2. 本番（素材から生成）
 
 ```bash
@@ -73,8 +78,10 @@ python cli.py generate \
 ```
 
 - `--input` / `--outline`（骨子優先）は複数指定可。`--input-text` で直接テキストも渡せる
-- `--tastes` は `config.yaml` の palette キー（既定 `lime` / `navy` / `dark`）
-- `--formats` を絞ると速い（例 `--formats pptx` は PPTX のみ・render/PDF をスキップ）
+- `--tastes` は `config.yaml` の palette キー。同梱プリセットは8種（`lime` `navy` `dark` `emerald`
+  `royal` `sunset` `crimson` `slate` — 下の「カラーパターン」参照）。未指定ならトーンから自動決定
+- `--formats` の許容値は **`pptx` `pdf` `png` `html`**（既定=全部）。絞ると速い（例 `--formats pptx`
+  は PPTX のみ・render/PDF をスキップ）
 
 ### 3. 修正（既存ジョブを指示で改訂）
 
@@ -100,6 +107,27 @@ python cli.py revise --out ./out/job1 --instruction "p3 をもっと強く。効
 | `palette.<taste>` | 固定 chrome の配色（見出し/アクセント/罫線 等） |
 | `image_palette.<taste>` | gpt-image-2 のパレットトークン（`{ACC}{INK}{OLD}{BG}{SUB}`） |
 | `params.*` | 対話5問の選択肢・説明・トーン→taste 対応 |
+
+## カラーパターン（プリセット）
+
+`config.default.yaml` に8つの配色プリセットを同梱。`--tastes <key>` で選ぶ（トーンの5問からは
+`params.tone.taste_map` で対応づく）。色を変えても固定座標レイアウトは不変。
+
+![palettes](docs/images/palettes.png)
+
+| key | 用途の目安 | アクセント |
+|---|---|---|
+| `lime` | 明るい・勢い・スタートアップ | 黄緑 #C4D700 |
+| `navy` | 信頼・堅実・BtoB | 紺 #00529C |
+| `dark` | 高級感・ドラマ性（暗背景） | 金 #C9A24A |
+| `emerald` | 成長・クリーン・環境/ヘルスケア | 緑 #059669 |
+| `royal` | クリエイティブ・上質 | 紫 #7C3AED |
+| `sunset` | 親しみ・エネルギッシュ | 橙 #EA580C |
+| `crimson` | シャープ・モノクロ＋一点強調 | 赤 #DC2626 |
+| `slate` | モダン・テック（暗背景） | 空色 #38BDF8 |
+
+新しい配色は `config.yaml` の `palette.<key>`（chrome色）と `image_palette.<key>`（gpt-image
+トークン）に1つ追加するだけで増やせる（`docs/config.md`）。
 
 ## 出力形式
 

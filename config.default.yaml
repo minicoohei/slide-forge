@@ -25,6 +25,12 @@ palette:
   lime: { bg: "#ffffff", ink: "#1a2330", acc: "#c4d700", eyebrow: "#7a8600", lead: "#6b7280", src: "#9aa3af", line: "#d7dde6", conf: "#a23b3b", foot: "#9aa3af", trim: { color: "white", fuzz: 10 } }
   navy: { bg: "#ffffff", ink: "#1a2330", acc: "#00529c", eyebrow: "#00529c", lead: "#5b6675", src: "#9aa3af", line: "#d7dde6", conf: "#c0392b", foot: "#9aa3af", trim: { color: "white", fuzz: 10 } }
   dark: { bg: "#0d0f12", ink: "#f5f5f0", acc: "#c9a24a", eyebrow: "#c9a24a", lead: "#b9c0c9", src: "#7f8893", line: "#2a2e35", conf: "#c98a4a", foot: "#8a929c", trim: { color: "#0D0F12", fuzz: 12 } }
+  # --- 追加プリセット（--tastes emerald 等で選択）---
+  emerald: { bg: "#ffffff", ink: "#0f2e24", acc: "#059669", eyebrow: "#047857", lead: "#5b6b64", src: "#9aa3af", line: "#d7dde6", conf: "#a23b3b", foot: "#9aa3af", trim: { color: "white", fuzz: 10 } }
+  royal:   { bg: "#ffffff", ink: "#1e1b3a", acc: "#7c3aed", eyebrow: "#6d28d9", lead: "#5f5b74", src: "#9aa3af", line: "#dcd7e6", conf: "#c0392b", foot: "#9aa3af", trim: { color: "white", fuzz: 10 } }
+  sunset:  { bg: "#ffffff", ink: "#2a1a10", acc: "#ea580c", eyebrow: "#c2410c", lead: "#6b5b50", src: "#9aa3af", line: "#e6ddd7", conf: "#b91c1c", foot: "#9aa3af", trim: { color: "white", fuzz: 10 } }
+  crimson: { bg: "#ffffff", ink: "#111827", acc: "#dc2626", eyebrow: "#b91c1c", lead: "#5b6675", src: "#9aa3af", line: "#e6d7d9", conf: "#b91c1c", foot: "#9aa3af", trim: { color: "white", fuzz: 10 } }
+  slate:   { bg: "#0f172a", ink: "#e2e8f0", acc: "#38bdf8", eyebrow: "#38bdf8", lead: "#aab6c6", src: "#7f8ba0", line: "#24324a", conf: "#f472b6", foot: "#8291a8", trim: { color: "#0F172A", fuzz: 12 } }
 
 # ---- 画像生成（gpt-image-2）のパレットトークン。build_prompts.py PALETTES の置換 ----
 image_palette:
@@ -49,6 +55,41 @@ image_palette:
     SUB: "medium gray #9AA3AF"
     OLD: "dark gray #2A2E35"
     desc: "Premium cinematic look: near-black background, off-white text, pale-gold accent; high-end feel."
+  emerald:
+    BG: "White #FFFFFF"
+    INK: "near-black #0F2E24"
+    ACC: "emerald green #059669"
+    SUB: "medium gray #5B6B64"
+    OLD: "light gray #D7E6E0"
+    desc: "Fresh, growth-oriented look: emerald accent on white, clean and trustworthy."
+  royal:
+    BG: "White #FFFFFF"
+    INK: "near-black #1E1B3A"
+    ACC: "royal violet #7C3AED"
+    SUB: "medium gray #5F5B74"
+    OLD: "light gray #DCD7E6"
+    desc: "Premium creative look: royal-violet accent on white, modern and confident."
+  sunset:
+    BG: "White #FFFFFF"
+    INK: "near-black #2A1A10"
+    ACC: "warm orange #EA580C"
+    SUB: "medium gray #6B5B50"
+    OLD: "light gray #E6DDD7"
+    desc: "Energetic, friendly look: warm-orange accent on white, approachable and bold."
+  crimson:
+    BG: "White #FFFFFF"
+    INK: "near-black #111827"
+    ACC: "crimson red #DC2626"
+    SUB: "medium gray #5B6675"
+    OLD: "light gray #E6D7D9"
+    desc: "Sharp monochrome look: near-black on white with a single crimson accent for emphasis only."
+  slate:
+    BG: "near-black #0F172A"
+    INK: "off-white #E2E8F0"
+    ACC: "sky blue #38BDF8"
+    SUB: "medium gray #AAB6C6"
+    OLD: "dark gray #24324A"
+    desc: "Modern tech dark look: deep-slate background, off-white text, sky-blue accent."
 
 # ---- 対話の5問（Claude Code スキルの AskUserQuestion / CLI 引数）----
 params:
