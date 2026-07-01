@@ -1,6 +1,7 @@
 # secrets
 .env
-config.yaml            # 自社ブランドの実 config（default をコピーして作る）
+# 自社ブランドの実 config（config.default.yaml をコピーして作る）
+config.yaml
 
 # python
 __pycache__/
