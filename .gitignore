@@ -40,3 +40,7 @@ examples/sample/*/contact_sheet.png
 
 # os
 .DS_Store
+
+# demo-specific (Loop Engineering)
+config.loop.yaml
+examples/loop_*
