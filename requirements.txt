@@ -1,0 +1,7 @@
+requests>=2.32
+Pillow>=10.4
+numpy>=1.26
+pypdf>=4.0
+python-pptx>=1.0
+PyYAML>=6.0
+markdown>=3.7

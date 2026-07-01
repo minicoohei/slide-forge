@@ -1,0 +1,8 @@
+{
+  "name": "slide-forge-render",
+  "private": true,
+  "description": "playwright renderer for slide-forge deck pipeline (render.js)",
+  "dependencies": {
+    "playwright": "^1.61.0"
+  }
+}

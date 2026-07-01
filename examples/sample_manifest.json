@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "title": "サンプル提案資料",
+    "total": 4,
+    "cover": {
+      "eyebrow": "PROPOSAL",
+      "headline_lines": ["新規事業の", "共創プラン"],
+      "sub": "〜 データで示す成長の道筋 〜",
+      "meta": "2026.07 / サンプル株式会社"
+    }
+  },
+  "slides": [
+    {
+      "page": 1,
+      "cover": true,
+      "eyebrow": "PROPOSAL",
+      "headline": "新規事業の共創プラン",
+      "body_visual": "A clean full-bleed abstract cover background with a large geometric motif on the left 2/3, flat design, in {ACC} and {INK} on {BG}. No text."
+    },
+    {
+      "page": 2,
+      "eyebrow": "課題 / ISSUE",
+      "headline": "既存の分断されたプロセスが成長の足かせになっている",
+      "lead": "手作業の連携がボトルネックを生み、意思決定を遅らせている。",
+      "source": "出典: サンプル社内調査 2026",
+      "body_visual": "A single dominant flat diagram: three siloed boxes ({OLD}) disconnected by broken arrows, one red bottleneck marker. Labels inside boxes in {INK}. Big, centered, fills the canvas."
+    },
+    {
+      "page": 3,
+      "eyebrow": "解決 / SOLUTION",
+      "headline": "統合プラットフォームで一連の流れをつなぐ",
+      "lead": "データを一元化し、循環する運用モデルへ。",
+      "source": "",
+      "body_visual": "A CLOSED RING of curved clockwise arrows connecting four adjacent boxes ({ACC} for new parts), a wheel turning. Central label. Flat icons. Large and centered."
+    },
+    {
+      "page": 4,
+      "eyebrow": "効果 / IMPACT",
+      "headline": "3つの指標で成果を可視化する",
+      "lead": "スピード・コスト・満足度の同時改善を狙う。",
+      "source": "",
+      "body_visual": "Three large KPI cards in a row ({ACC} accents), each with a big number placeholder and a short label in {INK}. Evenly spaced, fills the width."
+    }
+  ]
+}

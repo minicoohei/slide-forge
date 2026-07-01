@@ -1,0 +1,98 @@
+# slide-forge default config — 中立ブランド。自社用に config.yaml へコピーして編集し、
+# DECK_CONFIG=./config.yaml で読み込む。色・ロゴ・コピーライト・5問はすべてここで変わる。
+
+brand:
+  name: "YOUR BRAND"                         # 画像プロンプトの "house style" 冠名
+  copyright: "© YOUR COMPANY"                # フッター右のコピーライト
+  confidential_label: "CONFIDENTIAL"          # 上部ステータスバー表記
+  # taste → フッター/ウォーターマークのロゴファイル名（assets_web/ 配下）。
+  # 空文字ならロゴ画像は描かずテキストのみにフォールバック。
+  logos:
+    lime: ""
+    navy: ""
+    dark: ""
+  cover_watermark:
+    light: ""
+    dark: ""
+
+fonts: ["Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo"]
+
+slide:
+  aspect: source            # source(1536x1024=3:2) | 16x9
+
+# ---- chrome（固定座標クロム）の配色。compose.py THEME / TRIM の置換 ----
+palette:
+  lime: { bg: "#ffffff", ink: "#1a2330", acc: "#c4d700", eyebrow: "#7a8600", lead: "#6b7280", src: "#9aa3af", line: "#d7dde6", conf: "#a23b3b", foot: "#9aa3af", trim: { color: "white", fuzz: 10 } }
+  navy: { bg: "#ffffff", ink: "#1a2330", acc: "#00529c", eyebrow: "#00529c", lead: "#5b6675", src: "#9aa3af", line: "#d7dde6", conf: "#c0392b", foot: "#9aa3af", trim: { color: "white", fuzz: 10 } }
+  dark: { bg: "#0d0f12", ink: "#f5f5f0", acc: "#c9a24a", eyebrow: "#c9a24a", lead: "#b9c0c9", src: "#7f8893", line: "#2a2e35", conf: "#c98a4a", foot: "#8a929c", trim: { color: "#0D0F12", fuzz: 12 } }
+
+# ---- 画像生成（gpt-image-2）のパレットトークン。build_prompts.py PALETTES の置換 ----
+image_palette:
+  lime:
+    BG: "White #FFFFFF"
+    INK: "near-black #1A1A1A"
+    ACC: "lime green #C4D700"
+    SUB: "medium gray #6B7280"
+    OLD: "light gray #C7CDD6"
+    desc: "Clean, optimistic house style; lime is the accent and the 'new/共創' parts."
+  navy:
+    BG: "White #FFFFFF"
+    INK: "near-black #1A1A1A"
+    ACC: "corporate navy #00529c"
+    SUB: "medium gray #6B7280"
+    OLD: "light gray #EEF0F2"
+    desc: "Corporate financial look: navy-led, clean, trustworthy. A single accent-red may be used for ONE emphasis per slide only."
+  dark:
+    BG: "near-black #0D0F12"
+    INK: "off-white #F5F5F0"
+    ACC: "pale gold #C9A24A"
+    SUB: "medium gray #9AA3AF"
+    OLD: "dark gray #2A2E35"
+    desc: "Premium cinematic look: near-black background, off-white text, pale-gold accent; high-end feel."
+
+# ---- 対話の5問（Claude Code スキルの AskUserQuestion / CLI 引数）----
+params:
+  type:
+    label: "① 骨子の型"
+    options:
+      SCQA: "状況→複雑化→問い→答え。提案の定番。"
+      PREP: "結論→理由→具体例→結論。短く説得。"
+      ゴールデンサークル: "なぜ→どうやって→何を。ビジョン訴求。"
+      TAPS: "理想→現状→課題→解決。ギャップ提示型。"
+      ホールパート: "全体像→各論→まとめ。報告・整理向き。"
+  scenario:
+    label: "② シナリオ種類"
+    options:
+      課題駆動: "相手の課題・ペインを起点に提案する。"
+      ビジョン駆動: "ありたい姿・未来像から逆算して語る。"
+      資本駆動: "投資・ROI・資金の論理で動かす。"
+      人駆動: "人・体制・関係性を軸に語る。"
+  tone:
+    label: "③ トーン"
+    options:
+      ライト: "明るいアクセント。親しみ・勢い（lime）。"
+      コーポレート・ネイビー: "紺基調。信頼・堅実・BtoB（navy）。"
+      シネマ・ダーク: "暗背景。高級感・ドラマ性（dark）。"
+      エディトリアル白: "白基調。クリーン・上品（lime寄せ）。"
+    taste_map:
+      ライト: lime
+      コーポレート・ネイビー: navy
+      シネマ・ダーク: dark
+      エディトリアル白: lime
+  goal:
+    label: "④ 目的"
+    options:
+      承認を得たい（提案）: "意思決定・GOを引き出す。"
+      共有して知ってほしい: "情報共有・認知が目的。"
+      ビジョンで動かす: "共感を生み行動を促す。"
+  target:
+    label: "⑤ ターゲット"
+    options:
+      社外・初対面: "前提説明を厚めに・丁寧に。"
+      社内・意思決定者: "要点・数字・判断材料を端的に。"
+      既存パートナー: "関係を前提に次の一手を語る。"
+
+# ---- 入力資料の役割ラベル（generate_deck.py ROLE_LABEL の置換）----
+roles:
+  outline: "構成案/構成ファイル・骨子優先"
+  meeting: "議事録・事実ソース"

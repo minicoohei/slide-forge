@@ -1,0 +1,33 @@
+# secrets
+.env
+config.yaml            # 自社ブランドの実 config（default をコピーして作る）
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# node
+node_modules/
+
+# generated output
+out/
+examples/sample/*/prompts/
+examples/sample/*/images_clean/
+examples/sample/*/images_trim/
+examples/sample/*/render/
+examples/sample/*/deck.pptx
+examples/sample/*/deck.pdf
+examples/sample/*/deck.html
+examples/sample/*/frame.css
+examples/sample/*/_pptx_check/
+examples/sample/assets_web/
+
+# throwaway verification dirs
+examples/sample/navy/
+examples/sample/**/_c/
+examples/sample/**/_pptx_check/
+
+# os
+.DS_Store

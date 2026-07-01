@@ -1,0 +1,105 @@
+# slide-forge
+
+議事録・構成メモから、**固定座標クロム（ヘッダー/フッター/見出しが全ページ揃う）**の
+提案デッキを自動生成するツールキット。出力は **編集可能 PPTX / HTML / PDF / PNG**。
+
+- **本文図解**は OpenAI `gpt-image-2`（1536×1024）で1スライド1枚生成
+- **見出し・eyebrow・アクセントバー・リード・出典・フッター・ページ番号**は後載せの固定 chrome
+  （画像には描かせない → 全ページで完全に揃う）
+- **構成（manifest.json）生成**は定額の LLM CLI（Claude Code / Codex）。**OpenAI キーは画像生成だけ**に使い、
+  LLM エージェントには渡さない（課金隔離設計）
+- 色・ロゴ・コピーライト・5問の選択肢は **`config.yaml` 一枚**で差し替え
+
+## 設計（役割分担）
+
+```
+入力(手元の .md/.txt/.json/.pdf)
+   │
+   ▼  ① 構成生成：Claude Code or Codex（サブスク定額・OpenAIキー無し）
+manifest.json（各スライドの見出し/リード/出典/body図解プロンプト）
+   │
+   ▼  ② 画像生成：OpenAI gpt-image-2（本文図解のみ・ハーネスのみがキーを持つ）
+   ▼  ③ 固定chrome合成 → ④ render(HTML→PNG) → ⑤ PDF / ⑥ PPTX
+deck.pptx / deck.pdf / deck.html / render/*.png  ＋ 機械QA
+```
+
+## 必要環境
+
+- Python 3.11+（`pip install -r requirements.txt`）
+- 外部 CLI: **ImageMagick**(`magick`), **Poppler**(`pdfinfo`/`pdftoppm`), **Node.js + Playwright**(chromium)
+- 構成生成に **`claude`（Claude Code）または `codex` CLI** のどちらか（サブスク認証）
+- 画像生成に **OpenAI API キー**（`OPENAI_API_KEY`）
+
+```bash
+pip install -r requirements.txt
+cd pipeline/lib && npm install && npx playwright install chromium && cd ../..
+cp .env.example .env            # OPENAI_API_KEY と LLM_BACKEND を設定
+cp config.default.yaml config.yaml   # 自社ブランドに編集
+```
+
+## 使い方
+
+### 1. まず API 無しで動作確認（同梱サンプル）
+
+```bash
+python cli.py build-only \
+  --manifest examples/sample_manifest.json \
+  --tastes lime --formats pptx html --no-regen --out examples/sample
+# → examples/sample/lime/deck.pptx / deck.html
+```
+
+### 2. 本番（素材から生成）
+
+```bash
+python cli.py generate \
+  --input notes.md --input data.pdf \
+  --type SCQA --scenario 課題駆動 --tone コーポレート・ネイビー \
+  --goal 承認を得たい（提案） --target 社外・初対面 \
+  --tastes navy --formats pptx pdf png html --out ./out/job1
+```
+
+- `--input` / `--outline`（骨子優先）は複数指定可。`--input-text` で直接テキストも渡せる
+- `--tastes` は `config.yaml` の palette キー（既定 `lime` / `navy` / `dark`）
+- `--formats` を絞ると速い（例 `--formats pptx` は PPTX のみ・render/PDF をスキップ）
+
+### 3. 修正（既存ジョブを指示で改訂）
+
+```bash
+python cli.py revise --out ./out/job1 --instruction "p3 をもっと強く。効果の数字を大きく。"
+```
+
+変更ページの本文画像だけ再生成する（課金最小）。
+
+### Claude Code スキルとして
+
+`skill/SKILL.md` を Claude Code のスキルとして使うと、**AskUserQuestion で5問**（型/シナリオ/トーン/目的/ターゲット）を
+対話で選んで生成できる。詳細は `skill/SKILL.md`。
+
+## カスタマイズ（config.yaml）
+
+`config.default.yaml` をコピーして編集し、`DECK_CONFIG=./config.yaml`（`.env`）で読み込む。
+
+| 項目 | 変わるもの |
+|---|---|
+| `brand.name/copyright/confidential_label` | 画像プロンプトの house style 名・フッター・上部バー |
+| `brand.logos` / `assets_web/` | フッターロゴ・ウォーターマーク（画像は `assets_web/` に置く） |
+| `palette.<taste>` | 固定 chrome の配色（見出し/アクセント/罫線 等） |
+| `image_palette.<taste>` | gpt-image-2 のパレットトークン（`{ACC}{INK}{OLD}{BG}{SUB}`） |
+| `params.*` | 対話5問の選択肢・説明・トーン→taste 対応 |
+
+## 出力形式
+
+| 形式 | 中身 |
+|---|---|
+| **PPTX** | 見出し/リード/フッター等が**編集可能テキストボックス**、本文図解は画像。PowerPoint/Keynote で直接編集 |
+| HTML | `deck.html` + `frame.css`（固定 chrome 重畳・ブラウザで確認/微修正） |
+| PDF | render(1536×1024 PNG)→ImageMagick 結合。頁数・寸法を機械検証 |
+| PNG | `render/pNN.png`（コンタクトシートも生成） |
+
+## 品質保証（QA）
+
+`pipeline/check_deck.py`（機械QA）が PDF 寸法・頁数・全ページの寸法一致・アクセントバー座標・
+フッターロゴ・箇条書き過多・テキスト量をチェック。`docs/qa-checklist.md` に手動レビュー観点。
+
+## ライセンス
+MIT
