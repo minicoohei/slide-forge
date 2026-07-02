@@ -41,6 +41,5 @@ examples/sample/*/contact_sheet.png
 # os
 .DS_Store
 
-# demo-specific (Loop Engineering)
+# demo-specific config（examples/loop_engineering.md は教材サンプルとして同梱）
 config.loop.yaml
-examples/loop_*
