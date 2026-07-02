@@ -29,6 +29,18 @@ PIPELINE = HERE / "pipeline"
 PROMPTS = HERE / "prompts"
 LIB = PIPELINE / "lib"
 
+# .env の実行系設定を起動時に反映（シェル環境が優先。値は表示しない）。
+# OPENAI_API_KEY は gen_slide_images 側で読む（エージェントに渡さない課金隔離を維持）。
+_ENV_KEYS = {"LLM_BACKEND", "CLAUDE_CODE_OAUTH_TOKEN", "CODEX_HOME", "CODEX_SANDBOX",
+             "CODEX_WEB_SEARCH", "DECK_CONFIG", "DECK_ASSETS", "WORK_DIR", "MAX_SLIDES",
+             "REVIEW_MAX_ROUNDS", "REVIEW_CLEAN_STREAK", "DECK_TASTE_MODE", "AGENT_TIMEOUT"}
+_env_file = HERE / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+        _k, _, _v = _line.strip().partition("=")
+        if _k in _ENV_KEYS and _v and _k not in os.environ:
+            os.environ[_k] = _v.split("#", 1)[0].strip().strip('"').strip("'")
+
 # --config を deckconfig import 前に反映
 for _i, _a in enumerate(sys.argv):
     if _a == "--config" and _i + 1 < len(sys.argv):
