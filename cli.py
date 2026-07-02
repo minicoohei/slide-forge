@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -428,6 +429,115 @@ def revise(out_dir, instruction, tastes=None, formats=None, assets=None) -> dict
             "project": new.get("meta", {}).get("title"), "pages": expect}
 
 
+# ---------- 実画像の自動取得（オプション・既定OFF） ----------
+
+def _manifest_text(manifest: dict) -> str:
+    """固有名詞抽出のための manifest 全文（タイトル＋各スライドの文言＋body_visual）。"""
+    parts = [manifest.get("meta", {}).get("title", "")]
+    for s in manifest.get("slides", []):
+        for k in ("eyebrow", "headline", "lead", "source", "body_visual"):
+            if s.get(k):
+                parts.append(str(s[k]))
+    return "\n".join(p for p in parts if p)
+
+
+def _inject_prompt(mf_path: Path, catalog: list[dict]) -> str:
+    tpl = PROMPTS / "manifest_inject_assets.md"
+    body = tpl.read_text(encoding="utf-8") if tpl.exists() else (
+        "既存 manifest.json に、下記カタログの実画像を載せる PHOTO ZONE を最小注入し上書き保存してください。"
+        "pipeline スキーマ厳守・画像/ネット禁止・関係スライドが無い subject は使わない。\n"
+        "manifest: {{MANIFEST}}\nカタログ:\n{{CATALOG}}\n")
+    cat = "\n".join(f'- {c["subject"]} → src="{c["src"]}" (face {c["face"]})'
+                    + (f' ／ {c["note"]}' if c.get("note") else "") for c in catalog)
+    return body.replace("{{MANIFEST}}", str(mf_path)).replace("{{CATALOG}}", cat)
+
+
+def fetch_assets(out_dir, tastes=None, formats=None, regen=True) -> dict:
+    """既存ジョブの manifest から固有名詞を抽出 → Web取得＋vision照合 → OKのみ
+    assets/sources に保存し、LLM で PHOTO ZONE を注入 → 変更頁のみ再生成する。
+
+    既定OFFのオプション機能。GEMINI_API_KEY（抽出+照合）が必須、SERPAPI_KEY（画像検索）推奨。
+    取得画像の権利確認は利用者の責任（fact 用に出典URLを結果へ残す）。
+    """
+    import llm
+    started = time.time()
+    out_dir = Path(out_dir).resolve()
+    mf = out_dir / "manifest.json"
+    build_dir = out_dir / "deck"
+    if not mf.exists():
+        return {"ok": False, "stage": "fetch-assets", "error": "元ジョブの manifest.json が無い"}
+    # .env から取得系キーを読み込む（gen_slide_images と同じ流儀・値は表示しない）
+    env_file = HERE / ".env"
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            k, _, v = line.strip().partition("=")
+            if k in {"GEMINI_API_KEY", "SERPAPI_KEY", "SERPAPI_API_KEY", "VISION_MODEL",
+                     "EXTRACT_MODEL"} and v and k not in os.environ:
+                os.environ[k] = v.strip().strip('"').strip("'")
+    if not os.environ.get("GEMINI_API_KEY"):
+        return {"ok": False, "stage": "fetch-assets",
+                "error": "GEMINI_API_KEY 未設定（実画像取得は抽出+vision照合に Gemini を使う）"}
+    sys.path.insert(0, str(LIB))
+    import asset_resolver  # noqa: E402
+    manifest = json.loads(mf.read_text(encoding="utf-8"))
+    old = json.loads(json.dumps(manifest))
+    sel = [t for t in (tastes or deckconfig.default_tastes()) if t in deckconfig.default_tastes()] \
+        or deckconfig.default_tastes()
+    formats = [f for f in (formats or ALL_FORMATS) if f in ALL_FORMATS] or ALL_FORMATS
+
+    # per-job assets ルート（assets_web=既定からコピー、assets/sources=取得画像）
+    assets_root = out_dir / "assets_root"
+    sources = assets_root / "assets" / "sources"
+    sources.mkdir(parents=True, exist_ok=True)
+    default_web = Path(os.environ.get("DECK_ASSETS", HERE / "assets_web"))
+    dest_web = assets_root / "assets_web"
+    if default_web.exists() and not dest_web.exists():
+        shutil.copytree(default_web, dest_web)
+
+    # 1) 抽出 → 2) 取得＋vision照合（OKのみカタログ化）
+    entities = asset_resolver.extract_entities(_manifest_text(manifest))
+    resolved = asset_resolver.resolve_all(entities, sources) if entities else []
+    ok = [r for r in resolved if r["verdict"] == "OK" and r["best_file"]]
+    catalog = [{"subject": r["name"], "src": r["best_file"], "face": "center",
+                "note": f'{r["source"]} / {r["best_url"]}'} for r in ok]
+    summary = {"entities": len(entities), "ok": len(ok),
+               "ng_or_check": len(resolved) - len(ok),
+               "ok_subjects": [r["name"] for r in ok]}
+    if not catalog:
+        return {"ok": True, "changed_pages": [], "catalog": [], "summary": summary,
+                "note": "照合OKの素材なし → 図解のまま変更しない",
+                "assets_dir": str(assets_root), "elapsed_sec": round(time.time() - started, 1)}
+
+    # 3) LLM で PHOTO ZONE を最小注入
+    res = llm.run_agent(_inject_prompt(mf, catalog), workdir=str(out_dir))
+    if not res["ok"]:
+        return {"ok": False, "stage": "inject", "summary": summary,
+                "llm_tail": (res.get("stderr") or "")[-600:] or "注入失敗",
+                "elapsed_sec": round(time.time() - started, 1)}
+    new = json.loads(mf.read_text(encoding="utf-8"))
+    expect = new.get("meta", {}).get("total") or len(new.get("slides", []))
+    changed = _changed_pages(old, new)
+
+    # 4) 変更頁のみ再生成（per-job assets で実画像を合成）
+    artifacts, q = {}, {"ok": True, "issues": {}}
+    built_ok = True
+    if regen and changed:
+        for taste in sel:
+            for pg in changed:
+                f = build_dir / taste / "images" / f"{pg}.png"
+                if f.exists():
+                    f.unlink()
+        qa_formats = list(dict.fromkeys(formats + (["pdf", "png"] if "pdf" not in formats else [])))
+        build = run_pipeline(mf, build_dir, sel, qa_formats, assets=str(assets_root), only=changed)
+        q = qa(build_dir, sel, expect)
+        artifacts = _collect_artifacts(build_dir, sel)
+        built_ok = build["ok"] and q["ok"]
+    return {"ok": built_ok, "changed_pages": changed, "catalog": catalog, "summary": summary,
+            "assets_dir": str(assets_root), "artifacts": artifacts, "qa": q,
+            "rights_note": "取得画像の権利/利用可否の確認は利用者の責任（note に出典URLあり）",
+            "elapsed_sec": round(time.time() - started, 1)}
+
+
 # ---------- CLI ----------
 
 def _add_common(sp):
@@ -460,6 +570,8 @@ def main():
 
     g = sub.add_parser("generate", help="素材＋5問 → manifest 生成 → 全形式ビルド")
     _add_common(g); _add_params(g); _add_inputs(g)
+    g.add_argument("--fetch-assets", action="store_true",
+                   help="生成後に実画像（ロゴ/宣材/製品）をWeb取得+vision照合して注入（既定OFF・要 GEMINI_API_KEY）")
 
     b = sub.add_parser("build-only", help="既存 manifest からビルド（LLM 無し）")
     _add_common(b)
@@ -474,6 +586,11 @@ def main():
     _add_common(r)
     r.add_argument("--instruction", required=True)
 
+    fa = sub.add_parser("fetch-assets",
+                        help="実画像（ロゴ/宣材/製品）をWeb取得+vision照合してデッキに注入（要 GEMINI_API_KEY）")
+    _add_common(fa)
+    fa.add_argument("--no-regen", action="store_true", help="注入のみ（再ビルドしない）")
+
     a = ap.parse_args()
     if a.cmd == "build-only":
         out = build_only(a.manifest, out=a.out, tastes=a.tastes, formats=a.formats,
@@ -486,11 +603,17 @@ def main():
     elif a.cmd == "revise":
         out = revise(out_dir=a.out, instruction=a.instruction, tastes=a.tastes,
                      formats=a.formats, assets=a.assets)
+    elif a.cmd == "fetch-assets":
+        out = fetch_assets(out_dir=a.out, tastes=a.tastes, formats=a.formats,
+                           regen=not a.no_regen)
     else:
         out = generate(inputs=a.input, input_texts=a.input_text, outlines=a.outline,
                        outline_texts=a.outline_text, type=a.type, scenario=a.scenario,
                        tone=a.tone, goal=a.goal, target=a.target, out=a.out, tastes=a.tastes,
                        formats=a.formats, assets=a.assets, photo_catalog=a.photo_catalog)
+        if a.fetch_assets and out.get("ok"):
+            out["fetch_assets"] = fetch_assets(out_dir=out["out_dir"], tastes=a.tastes,
+                                               formats=a.formats)
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
 

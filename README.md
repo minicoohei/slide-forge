@@ -91,6 +91,26 @@ python cli.py revise --out ./out/job1 --instruction "p3 をもっと強く。効
 
 変更ページの本文画像だけ再生成する（課金最小）。
 
+### 4. 実画像の自動取得（オプション・既定OFF）
+
+議事録に登場する**実在の企業ロゴ・人物宣材・製品画像**を Web から自動取得してスライドに載せられる。
+取ってきた画像は vision で「名前と画像が本当に一致するか」を厳格照合し、**合格（score≥80）したものだけ**使う
+（似た名前の別会社ロゴなどは自動で弾く）。
+
+```bash
+# 既存ジョブに後付けで注入
+python cli.py fetch-assets --out ./out/job1
+
+# 生成時にまとめて（generate 完了後に自動実行）
+python cli.py generate --input notes.md ... --fetch-assets
+```
+
+- 必要キー: `GEMINI_API_KEY`（抽出＋vision照合・必須）、`SERPAPI_KEY`（Google画像検索・推奨）
+- 取得元: Clearbit Logo API / Wikipedia / Google Images（SerpAPI）
+- 照合OKの素材が無いスライドは**図解のまま**（無理に載せない）。変更ページだけ再生成するため課金最小
+- ⚠️ **取得画像の権利・利用可否の確認は利用者の責任**。結果 JSON の `catalog[].note` に出典URLが残る
+- Web を使いたくない場合は `--photo-catalog`（手元の画像カタログ JSON）で同じ合成が可能
+
 ### Claude Code スキルとして
 
 `skill/SKILL.md` を Claude Code のスキルとして使うと、**AskUserQuestion で5問**（型/シナリオ/トーン/目的/ターゲット）を

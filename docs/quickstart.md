@@ -46,6 +46,16 @@ python cli.py generate --input notes.md \
 python cli.py revise --out ./out/job1 --instruction "p3をもっと強く"
 ```
 
+## 5. 実画像の自動取得（オプション・既定OFF）
+議事録中の実在固有名詞（企業ロゴ/人物宣材/製品）を Web から取得し、vision 照合に合格した
+ものだけスライドに合成する。`.env` に `GEMINI_API_KEY`（必須）と `SERPAPI_KEY`（推奨）を設定して:
+```bash
+python cli.py fetch-assets --out ./out/job1          # 既存ジョブに後付け
+python cli.py generate ... --fetch-assets            # 生成時にまとめて
+```
+> 取得画像の権利確認は利用者の責任（結果 JSON に出典 URL が残る）。詳細は README の
+> 「実画像の自動取得」。
+
 ## トラブルシュート
 - `OPENAI_API_KEY is not available` → `.env` に鍵を設定（画像生成のみで使う）。
 - `render に失敗` → `npx playwright install chromium` 済みか確認。PPTX/HTML は render 不要。
